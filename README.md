@@ -44,7 +44,7 @@ The **Secret Santa Generator** is a Python-based application designed to create 
    ```
 
 ### Input File Format
-The input file must be a CSV file with semicolon-separated values:
+The input file must contain semicolon-separated values:
 ```csv
 email;firstName;lastName;family;category
 example1@example.com;John;Doe;Family1;Adults
