@@ -85,9 +85,9 @@ def validateInputData(participants):
     """
     writeDebugInfo("INFO", "Validating participant data.")
 
-    if len(participants) < 2:
-        writeDebugInfo("ERROR", "Insufficient participants (minimum 2 required).")
-        return False, "Need at least 2 participants."
+    if len(participants) < 3:
+        writeDebugInfo("ERROR", "Insufficient participants (minimum 3 required).")
+        return False, "Need at least 3 participants to avoid reciprocal matches."
 
     categoryGroups = defaultdict(list)
 
@@ -105,9 +105,9 @@ def validateInputData(participants):
         categoryGroups[details['category']].append(participantId)
 
     for category, members in categoryGroups.items():
-        if len(members) < 2:
-            writeDebugInfo("ERROR", f"Category {category} has fewer than 2 participants.")
-            return False, f"Category {category} has insufficient participants."
+        if len(members) < 3:
+            writeDebugInfo("ERROR", f"Category {category} has fewer than 3 participants.")
+            return False, f"Category {category} needs at least 3 participants to avoid reciprocal matches."
 
     writeDebugInfo("INFO", "Validation successful.")
     return True, "Validation passed."
@@ -120,19 +120,26 @@ def matchParticipantsInCategory(participants):
 
     groups = list(families.values())
     largestFamily = max(map(len, groups), default=0)
-    if not largestFamily or largestFamily * 2 > len(participants):
+    if len(participants) < 3 or largestFamily * 2 > len(participants):
         return None
 
     random.shuffle(groups)
+    groups.sort(key=len, reverse=True)
     for group in groups:
         random.shuffle(group)
-    participantIds = [participantId for group in groups for participantId in group]
+    groupedIds = [participantId for group in groups for participantId in group]
 
-    # Both directions around the list span at least the largest family.
-    offset = random.randint(largestFamily, len(participantIds) - largestFamily)
-    receivers = participantIds[offset:] + participantIds[:offset]
-    spreadFamilyAssignments(participantIds, receivers, participants)
-    return dict(zip(participantIds, receivers))
+    # Place the largest families first in alternating slots. Adjacent slots,
+    # including the wraparound, then belong to different families.
+    senders = groupedIds[:]
+    evenSlots = (len(senders) + 1) // 2
+    senders[::2] = groupedIds[:evenSlots]
+    senders[1::2] = groupedIds[evenSlots:]
+
+    # A single cycle of at least three participants has no reciprocal matches.
+    receivers = senders[1:] + senders[:1]
+    spreadFamilyAssignments(senders, receivers, participants)
+    return dict(zip(senders, receivers))
 
 
 def spreadFamilyAssignments(senders, receivers, participants):
@@ -145,16 +152,22 @@ def spreadFamilyAssignments(senders, receivers, participants):
         (familyById[sender], familyById[receiver])
         for sender, receiver in zip(senders, receivers)
     )
+    senderPositions = {sender: index for index, sender in enumerate(senders)}
     indices = range(len(senders))
     swapsPerParticipant = 24
     for _ in range(swapsPerParticipant * len(senders)):
         left, right = random.sample(indices, 2)
         leftSender = familyById[senders[left]]
         rightSender = familyById[senders[right]]
-        leftReceiver = familyById[receivers[left]]
-        rightReceiver = familyById[receivers[right]]
+        leftReceiverId, rightReceiverId = receivers[left], receivers[right]
+        leftReceiver = familyById[leftReceiverId]
+        rightReceiver = familyById[rightReceiverId]
 
         if leftSender == rightReceiver or rightSender == leftReceiver:
+            continue
+
+        if (receivers[senderPositions[rightReceiverId]] == senders[left]
+                or receivers[senderPositions[leftReceiverId]] == senders[right]):
             continue
 
         if leftSender != rightSender and leftReceiver != rightReceiver:

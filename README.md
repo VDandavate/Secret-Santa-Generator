@@ -1,8 +1,8 @@
 # Secret Santa Generator
 
-Generate a Secret Santa draw from a participant file. Each participant gives to and receives from one person in the same category and a different family. Review the proposed draw before saving it.
+Generate a Secret Santa draw from a participant file. Each participant gives to and receives from one person in the same category and a different family. Reciprocal assignments are forbidden. Review the proposed draw before saving it.
 
-[Quick start](#quick-start) · [Participant file](#participant-file) · [Review and save](#review-and-save) · [Troubleshooting](#troubleshooting)
+[Quick start](#quick-start) · [Participant file](#participant-file) · [Draw rules](#draw-rules) · [Review and save](#review-and-save) · [Troubleshooting](#troubleshooting)
 
 ## Quick start
 
@@ -24,14 +24,20 @@ Running the script without a path prompts for one. The script creates the `input
 
 ## Participant file
 
-Enter one participant per line with five semicolon-separated fields in this order: email, first name, last name, family, and category. Omit the header row, blank lines, and semicolons inside fields. Use consistent capitalization for family and category names. Each row represents a separate participant. If rows share an email address, the script warns once per shared address and continues the draw.
+Enter one participant per line with five semicolon-separated fields in this order: email, first name, last name, family, and group (called a category in messages). Omit the header row, blank lines, and semicolons inside fields. Use consistent capitalization for family and group names. Each row represents a separate participant. If rows share an email address, the script warns once per shared address and continues the draw.
 
 ```csv
 ava@example.com;Ava;Ng;Family1;Adults
 leo@example.com;Leo;Diaz;Family2;Adults
+mia@example.com;Mia;Shah;Family3;Adults
 ```
 
-Each category needs at least two participants, and no family can account for more than half its members. For each feasible group, the script starts with a valid draw and tries random receiver swaps to spread assignments across families. A large family or a group with few families can still have repeated family pairings. A new draw can repeat an earlier assignment, especially in small groups.
+## Draw rules
+
+- Each participant gives and receives exactly once, within their group and outside their family.
+- If one person gives to another, the second person cannot give back to the first in the same draw.
+- Every group needs at least three participants. No family can make up more than half of a group.
+- The script tries randomized swaps to spread assignments across recipient families. Some draws can still send multiple gifts from one family to another, and a reroll can repeat individual assignments.
 
 ## Review and save
 
@@ -40,7 +46,8 @@ For the example above, a terminal session looks like this.
 ```text
 Proposed Matches:
 Ava Ng (ava@example.com) -> Leo Diaz (leo@example.com)
-Leo Diaz (leo@example.com) -> Ava Ng (ava@example.com)
+Leo Diaz (leo@example.com) -> Mia Shah (mia@example.com)
+Mia Shah (mia@example.com) -> Ava Ng (ava@example.com)
 
 Are these matches acceptable? (Y/N): y
 
@@ -58,7 +65,7 @@ Results saved to output/participants-Matched-20261203180000.txt. Check debug/all
 | `Invalid email format` | Remove any header and check the email on each row. |
 | `Warning: Shared email on input lines …` | Check that each listed row represents a different person. The draw continues with all rows included. |
 | `Line … must contain five semicolon-separated fields` | Check the delimiter, field count, and blank rows. |
-| `Category … has insufficient participants` | Add a second participant to that category. |
+| `Category … needs at least 3 participants` | Add at least three participants in total to that category. |
 | `Category … cannot be matched` | Add participants from other families until the largest family accounts for at most half the category. |
 
 Report issues on [GitHub](https://github.com/VDandavate/Secret-Santa-Generator/issues).
