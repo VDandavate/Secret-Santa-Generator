@@ -1,101 +1,64 @@
 # Secret Santa Generator
 
-## Overview
-The **Secret Santa Generator** is a Python-based application designed to create Secret Santa matches while adhering to specific constraints, such as category and family exclusions. It ensures a user-friendly experience with validation, debugging, and retry mechanisms.
+Generate a Secret Santa draw from a participant file. Each participant gives to and receives from one person in the same category and a different family. Review the proposed draw before saving it.
 
----
+[Quick start](#quick-start) · [Participant file](#participant-file) · [Review and save](#review-and-save) · [Troubleshooting](#troubleshooting)
 
-## Features
-- **Validation**: Ensures all participants meet the input criteria.
-- **Constraints**: Matches are created within the same category, avoiding family matches.
-- **Retry Mechanism**: Re-runs the matching process if constraints are not satisfied.
-- **User Confirmation**: Displays matches for approval before saving to a file.
-- **Debugging**: Comprehensive logs for every execution in a single debug file.
-- **Directory Management**: Organizes input, debug, and output files into respective folders.
-- **File Handling**: Automatically moves input files to the correct folder and generates organized output files.
+## Quick start
 
----
+Use Python 3.7 or later. The script uses the Python standard library.
 
-## Prerequisites
-- Python 3.7 or higher
-- Operating system with support for Python execution
-
----
-
-## Installation
-1. Clone the repository:
-   ```bash
-   git clone https://github.com/yourusername/Secret-Santa-Generator.git
-   cd Secret-Santa-Generator
-   ```
-2. Install dependencies (if any):
-   ```bash
-   pip install -r requirements.txt
-   ```
-
----
-
-## Usage
-### Running the Application
-1. Place your participant file in the `input` folder.
-2. Run the application:
-   ```bash
-   python SecretSantaGenerator.py input/Participants2024.csv
-   ```
-
-### Input File Format
-The input file must contain semicolon-separated values:
-```csv
-email;firstName;lastName;family;category
-example1@example.com;John;Doe;Family1;Adults
-example2@example.com;Jane;Smith;Family2;Kids
+```bash
+git clone https://github.com/VDandavate/Secret-Santa-Generator.git
+cd Secret-Santa-Generator
+mkdir -p input
 ```
 
-### Outputs
-1. **Matches**: Saved in the `output` folder as a timestamped file.
-2. **Debug Logs**: All logs are stored in `debug/allDebug.log`.
+Save your participant file as `input/participants.csv`, then run the script from the repository directory.
 
-### Example
-- **Input File**: `input/Participants2024.csv`
-- **Output File**: `output/Participants2024-Matched-YYYYMMDDHHMMSS.txt`
-- **Debug File**: `debug/allDebug.log`
+```bash
+python3 SecretSantaGenerator.py input/participants.csv
+```
 
----
+Running the script without a path prompts for one. The script creates the `input/`, `output/`, and `debug/` directories in the current working directory. If you pass a file outside `input/`, the script attempts to move it into that directory before validation. Place the file there yourself to keep control of the original.
 
-## Code Structure
-- **SecretSantaGenerator.py**: Main script for executing the application.
-- **input/**: Directory for input files.
-- **output/**: Directory for generated output files.
-- **debug/**: Directory for debug logs.
+## Participant file
 
----
+Enter one participant per line with five semicolon-separated fields in this order: email, first name, last name, family, and category. Omit the header row, blank lines, and semicolons inside fields. Use consistent capitalization for family and category names. Each row represents a separate participant. If rows share an email address, the script warns once per shared address and continues the draw.
 
-## Contributions
-Contributions are welcome! To contribute:
-1. Fork the repository.
-2. Create a feature branch:
-   ```bash
-   git checkout -b feature-branch-name
-   ```
-3. Commit your changes:
-   ```bash
-   git commit -m "Add feature description"
-   ```
-4. Push the changes:
-   ```bash
-   git push origin feature-branch-name
-   ```
-5. Submit a pull request.
+```csv
+ava@example.com;Ava;Ng;Family1;Adults
+leo@example.com;Leo;Diaz;Family2;Adults
+```
 
----
+Each category needs at least two participants, and no family can account for more than half its members. For each feasible group, the script starts with a valid draw and tries random receiver swaps to spread assignments across families. A large family or a group with few families can still have repeated family pairings. A new draw can repeat an earlier assignment, especially in small groups.
 
-## License
-This project is licensed under the MIT License. See `LICENSE` for more details.
+## Review and save
 
----
+For the example above, a terminal session looks like this.
 
-## Support
-If you encounter any issues, please open an issue on the GitHub repository.
+```text
+Proposed Matches:
+Ava Ng (ava@example.com) -> Leo Diaz (leo@example.com)
+Leo Diaz (leo@example.com) -> Ava Ng (ava@example.com)
 
-Happy gifting! 🎁
+Are these matches acceptable? (Y/N): y
 
+Results saved to output/participants-Matched-20261203180000.txt. Check debug/allDebug.log for details.
+```
+
+- Enter `Y` or `Yes` to save the displayed matches. Enter `N` or `No` to generate another draw.
+- Find the saved draw at `output/<input-name>-Matched-YYYYMMDDHHMMSS.txt`. Each line lists the giver’s first name, last name, and email, followed by the recipient’s first name, last name, and email.
+- Check `debug/allDebug.log` for validation and matching details. Keep participant files, saved draws, and logs private because they can include names, email addresses, or assignments.
+
+## Troubleshooting
+
+| Message | What to check |
+| --- | --- |
+| `Invalid email format` | Remove any header and check the email on each row. |
+| `Warning: Shared email on input lines …` | Check that each listed row represents a different person. The draw continues with all rows included. |
+| `Line … must contain five semicolon-separated fields` | Check the delimiter, field count, and blank rows. |
+| `Category … has insufficient participants` | Add a second participant to that category. |
+| `Category … cannot be matched` | Add participants from other families until the largest family accounts for at most half the category. |
+
+Report issues on [GitHub](https://github.com/VDandavate/Secret-Santa-Generator/issues).
